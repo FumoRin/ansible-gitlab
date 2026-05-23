@@ -1,0 +1,57 @@
+---
+
+- name: Download Gitlab Runner Repo setup script
+  ansible.builtin.get_url:
+    url: https://packages.gitlab.com/install/repositories/runner/gitlab-runner/script.deb.sh
+    dest: /tmp/gitlab_runner_setup.sh
+    mode: '0755'
+
+- name: Run Gitlab Runner Repo setup script
+  ansible.builtin.command:
+    cmd: bash /tmp/gitlab_runner_setup.sh
+    creates: /etc/apt/sources.list.d/runner_gitlab-runner.list
+
+- name: Update apt cache after adding Runner repositories
+  ansible.builtin.apt:
+    update_cache: true
+
+- name: Install Gitlab Runner
+  ansible.builtin.apt:
+    name: gitlab-runner
+    state: present
+  notify: Restart Gitlab Runner
+
+- name: Ensure Gitlab Runner is running
+  ansible.builtin.service:
+    name: gitlab-runner
+    state: started
+    enabled: true
+
+- name: Fetch Gitlab Runner Registration Token
+  ansible.builtin.command:
+    cmd: >
+      gitlab-rails runner
+      "puts Gitlab::CurrentSettings.current_application_settings.runners_registration_token"
+  register: gitlab_runner_token
+  changed_when: false
+
+- name: Check if runner is already registered
+  ansible.builtin.command:
+    cmd: gitlab-runner list
+  register: runner_list
+  changed_when: false
+
+- name: Register Gitlab Runner to Gitlab
+  ansible.builtin.command:
+    cmd: >
+      gitlab-runner register
+      --non-interactive
+      --url "{{ gitlab_external_url }}"
+      --registration-token "{{ gitlab_runner_token.stdout | trim }}"
+      --name "{{ gitlab_runner_name }}"
+      --executor "{{ gitlab_runner_executer }}"
+      --tag-list "{{ gitlab_runner_tags | join(',') }}"
+      --run-untagged="true"
+      --locked="false"
+  when: gitlab_runner_name not in runner_list.stdout
+  notify: Restart Gitlab Runner

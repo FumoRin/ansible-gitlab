@@ -1,0 +1,17 @@
+---
+server_timezone: Asia/Jakarta
+
+# Gitlab Settings
+gitlab_domain: "10.10.51.147"
+
+gitlab_external_url: "http://{{ gitlab_domain }}"
+gitlab_version: ce
+
+# Gitlab Runner Settings
+gitlab_runner_version: latest
+gitlab_runner_name: "localhost-runner"
+gitlab_runner_executer: shell
+
+gitlab_runner_tags:
+  - lab
+  - shell

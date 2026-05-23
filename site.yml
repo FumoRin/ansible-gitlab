@@ -1,0 +1,9 @@
+---
+- name: Configure Gitlab Server
+  hosts: gitlab_server  # based on inventory
+  become: true          # use sudo for all task
+
+  roles:
+    - common            # common task first
+    - gitlab            # continue with others
+    - gitlab_runner

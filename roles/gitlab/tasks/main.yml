@@ -1,0 +1,36 @@
+---
+- name: Download Gitlab Repo setup script
+  ansible.builtin.get_url:
+    url: https://packages.gitlab.com/install/repositories/gitlab/gitlab-ce/script.deb.sh
+    dest: /tmp/gitlab-setup.sh
+    mode: '0755'
+
+- name: Run Gitlab Repo setup script
+  ansible.builtin.command:
+    cmd: bash /tmp/gitlab-setup.sh
+    creates: /etc/apt/sources.list.d/gitlab_gitlab-ce.list
+
+- name: Update apt cache after adding Gitlab Repo
+  ansible.builtin.apt:
+    update_cache: true
+
+- name: Install Gitlab CE Packages
+  ansible.builtin.apt:
+    name: gitlab-ce
+    state: present
+  notify: Reconfigure Gitlab
+
+- name: Deploy Gitlab config
+  ansible.builtin.template:
+    src: gitlab.rb.j2
+    dest: /etc/gitlab/gitlab.rb
+    owner: root
+    group: root
+    mode: '0600'
+  notify: Reconfigure Gitlab
+
+- name: Ensure Gitlab is running
+  ansible.builtin.service:
+    name: gitlab-runsvdir
+    state: started
+    enabled: true

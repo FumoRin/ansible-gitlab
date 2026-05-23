@@ -1,0 +1,4 @@
+---
+- name: Reconfigure Gitlab
+  ansible.builtin.command:
+    cmd: gitlab-ctl reconfigure
